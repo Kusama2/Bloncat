@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kilas — Situs Berbagi Video</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f4; --surface:#ffffff; --ink:#14213d; --muted:#5b6578; --line:#d9dfe7;
+  --accent:#2b59ff; --accent-ink:#ffffff; --warm:#ffb400; --danger:#d93c3c;
+  --radius:14px;
+  --head:"Bricolage Grotesque",system-ui,sans-serif;
+  --body:"Instrument Sans",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f1523; --surface:#182036; --ink:#eaf0ff; --muted:#9aa6c0; --line:#2a3552; --accent:#6d8dff; --accent-ink:#0f1523;}
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.5;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* header */
+header{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:16px;padding:10px 20px}
+.logo{font-family:var(--head);font-weight:800;font-size:1.6rem;letter-spacing:-.03em;display:flex;align-items:center;gap:8px;cursor:pointer;background:none;border:0}
+.logo i{width:30px;height:30px;border-radius:9px;background:var(--accent);display:grid;place-items:center}
+.logo i::after{content:"";border-left:11px solid var(--accent-ink);border-top:7px solid transparent;border-bottom:7px solid transparent;margin-left:3px}
+.search{flex:1;max-width:560px;margin:0 auto;display:flex}
+.search input{flex:1;border:1px solid var(--line);background:var(--bg);padding:9px 16px;border-radius:999px 0 0 999px;min-width:0}
+.search button{border:1px solid var(--line);border-left:0;background:var(--bg);padding:0 18px;border-radius:0 999px 999px 0}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;padding:9px 18px;border-radius:999px;font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:hover{filter:brightness(1.08)}
+
+/* layout */
+.shell{display:grid;grid-template-columns:1fr;gap:20px;padding:20px;max-width:1500px;margin:auto}
+nav.rail{display:grid;grid-template-rows:repeat(2,auto);grid-auto-flow:column;grid-auto-columns:max-content;gap:8px;overflow-x:auto;padding-bottom:4px}
+nav.rail button{text-align:center;background:var(--surface);border:1px solid var(--line);padding:8px 18px;border-radius:999px;font-weight:500;color:var(--muted);white-space:nowrap}
+nav.rail button:hover{border-color:var(--accent);color:var(--ink)}
+nav.rail button[aria-current="true"]{background:var(--ink);color:var(--bg)}
+.toolbar{display:flex;justify-content:space-between;align-items:end;margin-bottom:16px;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--head);font-size:1.9rem;letter-spacing:-.03em;line-height:1.1}
+.sort{display:flex;gap:6px}
+.chip{border:1px solid var(--line);background:var(--surface);padding:6px 14px;border-radius:999px;font-size:.9rem}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+/* grid */
+.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px 16px}
+@media (max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pager{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:24px;flex-wrap:wrap}
+.pager button{min-width:40px;height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface)}
+.pager button[aria-current="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.pager button:disabled{opacity:.4;cursor:default}
+.card{background:none;border:0;text-align:left;display:flex;flex-direction:column;gap:10px}
+.thumb{position:relative;aspect-ratio:16/9;border-radius:var(--radius);overflow:hidden;background:linear-gradient(135deg,var(--c1),var(--c2))}
+.thumb video{width:100%;height:100%;object-fit:cover;display:block}
+.dur{position:absolute;right:8px;bottom:8px;background:rgba(10,16,32,.8);color:#fff;font-size:.78rem;padding:2px 7px;border-radius:6px}
+.card:hover .thumb{box-shadow:0 0 0 3px var(--accent)}
+.card h3{font-size:1rem;font-weight:600;line-height:1.3}
+.meta{color:var(--muted);font-size:.86rem}
+.empty{grid-column:1/-1;padding:60px 20px;text-align:center;color:var(--muted)}
+
+/* player */
+#watch{display:none;grid-template-columns:minmax(0,1fr) 340px;gap:24px;padding:20px;max-width:1500px;margin:auto}
+#watch.on{display:grid}
+.player video{width:100%;border-radius:var(--radius);background:#000;aspect-ratio:16/9;display:block}
+.player h2{font-family:var(--head);font-size:1.5rem;margin:14px 0 6px;letter-spacing:-.02em;line-height:1.2}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.box{background:var(--surface);border-radius:var(--radius);padding:14px 16px;margin-top:12px}
+.comment{padding:10px 0;border-top:1px solid var(--line)}
+.comment:first-of-type{border-top:0}
+.comment b{font-size:.9rem}
+.cform{display:flex;gap:8px;margin-bottom:8px}
+.cform input{flex:1;border:1px solid var(--line);background:var(--bg);padding:9px 14px;border-radius:999px;min-width:0}
+.related{display:flex;flex-direction:column;gap:14px}
+.related .card{flex-direction:row;gap:10px}
+.related .thumb{width:150px;flex:none}
+
+/* dialog */
+dialog{border:0;border-radius:18px;padding:24px;background:var(--surface);color:var(--ink);width:min(460px,92vw);margin:auto}
+dialog::backdrop{background:rgba(10,16,32,.55)}
+dialog h2{font-family:var(--head);margin-bottom:14px}
+label{display:block;font-size:.88rem;font-weight:600;margin:12px 0 4px}
+dialog input[type=text],dialog select,dialog textarea{width:100%;border:1px solid var(--line);background:var(--bg);padding:9px 12px;border-radius:10px}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+
+@media (max-width:900px){
+  #watch.on{grid-template-columns:1fr}
+  header{flex-wrap:wrap}
+  .search{order:3;flex-basis:100%;max-width:none}
+}
+@media (prefers-reduced-motion:no-preference){
+  .thumb{transition:box-shadow .15s}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <button class="logo" id="home" aria-label="Beranda Kilas"><i></i>Kilas</button>
+  <form class="search" id="searchForm" role="search">
+    <input id="q" type="search" placeholder="Cari video" aria-label="Cari video">
+    <button type="submit" aria-label="Cari">Cari</button>
+  </form>
+  <button class="btn" id="uploadBtn">Unggah video</button>
+</header>
+
+<main>
+  <div class="shell" id="browse">
+    <nav class="rail" id="rail" aria-label="Kategori"></nav>
+    <section>
+      <div class="toolbar">
+        <h1 id="heading">Semua video</h1>
+        <div class="sort">
+          <button class="chip" data-sort="new" aria-pressed="true">Terbaru</button>
+          <button class="chip" data-sort="top" aria-pressed="false">Terpopuler</button>
+        </div>
+      </div>
+      <div class="grid" id="grid"></div>
+      <nav class="pager" id="pager" aria-label="Halaman"></nav>
+    </section>
+  </div>
+
+  <div id="watch">
+    <article class="player">
+      <video id="pv" controls playsinline></video>
+      <h2 id="pt"></h2>
+      <div class="meta" id="pm"></div>
+      <div class="actions">
+        <button class="btn" id="likeBtn">Suka</button>
+        <button class="btn ghost" id="shareBtn">Salin tautan</button>
+        <button class="btn ghost" id="backBtn">Kembali</button>
+      </div>
+      <div class="box" id="pd"></div>
+      <div class="box">
+        <h3 id="cCount" style="margin-bottom:10px"></h3>
+        <form class="cform" id="cForm">
+          <input id="cText" placeholder="Tulis komentar" aria-label="Tulis komentar">
+          <button class="btn" type="submit">Kirim</button>
+        </form>
+        <div id="comments"></div>
+      </div>
+    </article>
+    <aside>
+      <h3 style="margin-bottom:12px">Video lainnya</h3>
+      <div class="related" id="related"></div>
+    </aside>
+  </div>
+</main>
+
+<dialog id="dlg">
+  <form id="upForm" method="dialog">
+    <h2>Unggah video</h2>
+    <label for="uFile">File video</label>
+    <input id="uFile" type="file" accept="video/*" required>
+    <label for="uTitle">Judul</label>
+    <input id="uTitle" type="text" required maxlength="100">
+    <label for="uCat">Kategori</label>
+    <select id="uCat"></select>
+    <label for="uDesc">Deskripsi</label>
+    <textarea id="uDesc" rows="3"></textarea>
+    <div class="row">
+      <button type="button" class="btn ghost" id="uCancel">Batal</button>
+      <button type="submit" class="btn">Unggah</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const G = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/";
+const CATS = ["Animasi","Alam","Film pendek","Aksi","Lainnya"];
+const PAL = [["#2b59ff","#7a9bff"],["#ff7a45","#ffb400"],["#1f9d8a","#7be0c3"],["#8a3ffc","#d4a5ff"],["#e5446d","#ff9aa8"]];
+
+let videos = [
+  {id:1,title:"Big Buck Bunny",cat:"Animasi",src:G+"BigBuckBunny.mp4",views:18420,likes:932,age:2,desc:"Kisah seekor kelinci besar yang sabar sampai tiga hewan pengganggu mulai usil. Animasi terbuka karya Blender Foundation.",comments:[{n:"Rina",t:"Klasik yang selalu enak ditonton."}]},
+  {id:2,title:"Sintel",cat:"Film pendek",src:G+"Sintel.mp4",views:25110,likes:1480,age:5,desc:"Seorang gadis mencari naga kecil yang pernah ia rawat. Film pendek animasi dari Blender Foundation.",comments:[]},
+  {id:3,title:"Elephants Dream",cat:"Animasi",src:G+"ElephantsDream.mp4",views:9230,likes:410,age:9,desc:"Dua karakter menjelajahi mesin raksasa yang aneh. Film open movie pertama dari Blender.",comments:[]},
+  {id:4,title:"Tears of Steel",cat:"Aksi",src:G+"TearsOfSteel.mp4",views:14780,likes:760,age:12,desc:"Sekelompok pejuang berusaha menyelamatkan dunia dari robot di Amsterdam. Perpaduan live action dan efek visual.",comments:[]},
+  {id:5,title:"Bunga di tengah angin",cat:"Alam",src:"https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",views:5120,likes:233,age:1,desc:"Klip singkat bunga yang mekar, lisensi CC0.",comments:[]},
+  {id:6,title:"For Bigger Blazes",cat:"Aksi",src:G+"ForBiggerBlazes.mp4",views:3300,likes:98,age:20,desc:"Cuplikan pendek bergaya iklan dengan aksi dan api.",comments:[]},
+  {id:7,title:"For Bigger Escapes",cat:"Lainnya",src:G+"ForBiggerEscapes.mp4",views:2750,likes:61,age:22,desc:"Cuplikan pendek bertema petualangan dan pelarian.",comments:[]},
+  {id:8,title:"For Bigger Fun",cat:"Lainnya",src:G+"ForBiggerFun.mp4",views:4010,likes:140,age:25,desc:"Cuplikan pendek ceria untuk layar besar.",comments:[]}
+];
+let state={cat:"Semua",sort:"new",q:"",current:null};
+let nextId=100, durations={}, liked=new Set();
+
+const $=s=>document.querySelector(s);
+const fmt=n=>n>=1000?(n/1000).toFixed(n>=10000?0:1).replace(".",",")+" rb":String(n);
+const ago=d=>d<=0?"Baru saja":d<7?d+" hari lalu":d<30?Math.floor(d/7)+" minggu lalu":Math.floor(d/30)+" bulan lalu";
+const dur=s=>{s=Math.round(s);const m=Math.floor(s/60);return m+":"+String(s%60).padStart(2,"0")};
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const col=v=>PAL[v.id%PAL.length];
+
+function renderRail(){
+  const all=["Semua",...CATS];
+  $("#rail").innerHTML=all.map(c=>`<button data-cat="${c}" aria-current="${c===state.cat}">${c}</button>`).join("");
+}
+function filtered(){
+  let l=videos.filter(v=>(state.cat==="Semua"||v.cat===state.cat)&&(!state.q||(v.title+" "+v.desc).toLowerCase().includes(state.q.toLowerCase())));
+  return l.sort((a,b)=>state.sort==="top"?b.views-a.views:a.age-b.age);
+}
+function cardHTML(v){
+  const [c1,c2]=col(v);
+  return `<button class="card" data-id="${v.id}" aria-label="Putar ${esc(v.title)}">
+    <div class="thumb" style="--c1:${c1};--c2:${c2}">
+      <video muted preload="metadata" playsinline src="${v.src}#t=3"></video>
+      <span class="dur" ${durations[v.id]?"":"hidden"}>${durations[v.id]?dur(durations[v.id]):""}</span>
+    </div>
+    <div><h3>${esc(v.title)}</h3><div class="meta">${fmt(v.views)} tayangan · ${ago(v.age)} · ${v.cat}</div></div>
+  </button>`;
+}
+let page=1;
+function pageSize(){ return 10; } // 5 + 5 per halaman
+function renderGrid(keepPage){
+  if(!keepPage)page=1;
+  const l=filtered(), size=pageSize(), pages=Math.max(1,Math.ceil(l.length/size));
+  page=Math.min(page,pages);
+  $("#heading").textContent=state.q?`Hasil untuk “${state.q}”`:(state.cat==="Semua"?"Semua video":state.cat);
+  $("#grid").innerHTML=l.length?l.slice((page-1)*size,page*size).map(cardHTML).join(""):`<div class="empty">Tidak ada video yang cocok. Coba kata kunci lain atau unggah video baru.</div>`;
+  bindThumbs($("#grid"));
+  let p="";
+  if(l.length){
+    p=`<button data-p="${page-1}" ${page===1?"disabled":""} aria-label="Halaman sebelumnya">Sebelumnya</button>`;
+    for(let i=1;i<=pages;i++)p+=`<button data-p="${i}" aria-current="${i===page}">${i}</button>`;
+    p+=`<button data-p="${page+1}" ${page===pages?"disabled":""} aria-label="Halaman berikutnya">Berikutnya</button>`;
+  }
+  $("#pager").innerHTML=p;
+}
+$("#pager").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b||b.disabled)return;
+  page=+b.dataset.p;renderGrid(true);window.scrollTo({top:0,behavior:"smooth"});
+});
+let rz;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!$("#watch").classList.contains("on"))renderGrid(true)},150)});
+function bindThumbs(root){
+  root.querySelectorAll(".card").forEach(card=>{
+    const v=card.querySelector("video"), id=+card.dataset.id, d=card.querySelector(".dur");
+    v.addEventListener("loadedmetadata",()=>{durations[id]=v.duration;d.textContent=dur(v.duration);d.hidden=false});
+    card.addEventListener("mouseenter",()=>{v.currentTime=0;v.play().catch(()=>{})});
+    card.addEventListener("mouseleave",()=>{v.pause();v.currentTime=3});
+    card.addEventListener("click",()=>openVideo(id));
+  });
+}
+function openVideo(id){
+  const v=videos.find(x=>x.id===id); if(!v)return;
+  state.current=v; v.views++;
+  $("#browse").style.display="none"; $("#watch").classList.add("on");
+  const pv=$("#pv"); pv.src=v.src; pv.play().catch(()=>{});
+  $("#pt").textContent=v.title;
+  $("#pm").textContent=`${fmt(v.views)} tayangan · ${ago(v.age)} · ${v.cat}`;
+  $("#pd").textContent=v.desc||"Tidak ada deskripsi.";
+  updateLike(); renderComments();
+  const rel=videos.filter(x=>x.id!==id).sort((a,b)=>(b.cat===v.cat)-(a.cat===v.cat)||b.views-a.views).slice(0,8);
+  $("#related").innerHTML=rel.map(cardHTML).join("");
+  bindThumbs($("#related"));
+  window.scrollTo({top:0});
+}
+function closeVideo(){
+  $("#pv").pause(); $("#pv").removeAttribute("src"); $("#pv").load();
+  $("#watch").classList.remove("on"); $("#browse").style.display=""; renderGrid(true);
+}
+function updateLike(){
+  const v=state.current, on=liked.has(v.id);
+  $("#likeBtn").textContent=(on?"Disukai · ":"Suka · ")+fmt(v.likes);
+  $("#likeBtn").className=on?"btn":"btn ghost";
+}
+function renderComments(){
+  const v=state.current;
+  $("#cCount").textContent=v.comments.length+" komentar";
+  $("#comments").innerHTML=v.comments.map(c=>`<div class="comment"><b>${esc(c.n)}</b><div>${esc(c.t)}</div></div>`).join("")||`<div class="meta">Belum ada komentar. Jadilah yang pertama.</div>`;
+}
+
+/* events */
+$("#rail").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;state.cat=b.dataset.cat;state.q="";$("#q").value="";renderRail();renderGrid()});
+document.querySelectorAll(".sort .chip").forEach(b=>b.addEventListener("click",()=>{
+  state.sort=b.dataset.sort;document.querySelectorAll(".sort .chip").forEach(x=>x.setAttribute("aria-pressed",x===b));renderGrid()}));
+$("#searchForm").addEventListener("submit",e=>{e.preventDefault();state.q=$("#q").value.trim();state.cat="Semua";renderRail();if($("#watch").classList.contains("on"))closeVideo();else renderGrid()});
+$("#home").addEventListener("click",()=>{state.q="";state.cat="Semua";$("#q").value="";renderRail();if($("#watch").classList.contains("on"))closeVideo();else renderGrid()});
+$("#backBtn").addEventListener("click",closeVideo);
+$("#likeBtn").addEventListener("click",()=>{const v=state.current;if(liked.has(v.id)){liked.delete(v.id);v.likes--}else{liked.add(v.id);v.likes++}updateLike()});
+$("#shareBtn").addEventListener("click",async()=>{
+  try{await navigator.clipboard.writeText(location.href.split("#")[0]+"#video-"+state.current.id);$("#shareBtn").textContent="Tautan disalin"}catch{$("#shareBtn").textContent="Gagal menyalin"}
+  setTimeout(()=>$("#shareBtn").textContent="Salin tautan",1800)});
+$("#cForm").addEventListener("submit",e=>{e.preventDefault();const t=$("#cText").value.trim();if(!t)return;state.current.comments.unshift({n:"Anda",t});$("#cText").value="";renderComments()});
+
+/* upload */
+$("#uCat").innerHTML=CATS.map(c=>`<option>${c}</option>`).join("");
+$("#uploadBtn").addEventListener("click",()=>$("#dlg").showModal());
+$("#uCancel").addEventListener("click",()=>$("#dlg").close());
+$("#uFile").addEventListener("change",e=>{const f=e.target.files[0];if(f&&!$("#uTitle").value)$("#uTitle").value=f.name.replace(/\.[^.]+$/,"")});
+$("#upForm").addEventListener("submit",()=>{
+  const f=$("#uFile").files[0]; if(!f)return;
+  videos.unshift({id:nextId++,title:$("#uTitle").value.trim()||f.name,cat:$("#uCat").value,src:URL.createObjectURL(f),views:0,likes:0,age:0,desc:$("#uDesc").value.trim(),comments:[]});
+  $("#upForm").reset(); state.cat="Semua"; state.q=""; state.sort="new";
+  document.querySelectorAll(".sort .chip").forEach(x=>x.setAttribute("aria-pressed",x.dataset.sort==="new"));
+  renderRail(); if($("#watch").classList.contains("on"))closeVideo(); else renderGrid();
+});
+
+renderRail(); renderGrid();
+</script>
+</body>
+</html>
