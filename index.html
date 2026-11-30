@@ -8,14 +8,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#eef1f4; --surface:#ffffff; --ink:#14213d; --muted:#5b6578; --line:#d9dfe7;
-  --accent:#2b59ff; --accent-ink:#ffffff; --warm:#ffb400; --danger:#d93c3c;
+  --bg:#f7f0f1; --surface:#ffffff; --ink:#2a1215; --muted:#7a6165; --line:#ead9db;
+  --accent:#d62839; --accent-ink:#ffffff; --warm:#ffb400; --danger:#d93c3c;
   --radius:14px;
   --head:"Bricolage Grotesque",system-ui,sans-serif;
   --body:"Instrument Sans",system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){
-  :root{--bg:#0f1523; --surface:#182036; --ink:#eaf0ff; --muted:#9aa6c0; --line:#2a3552; --accent:#6d8dff; --accent-ink:#0f1523;}
+  :root{--bg:#140c0e; --surface:#211518; --ink:#fbeff0; --muted:#b8a2a5; --line:#3a2a2d; --accent:#ff5a67; --accent-ink:#1a0b0e;}
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.5;min-height:100vh}
@@ -108,7 +108,7 @@ dialog input,dialog select,dialog textarea{width:100%;border:1px solid var(--lin
 <body>
 
 <header>
-  <button class="logo" id="home" aria-label="Beranda Kilas"><i></i>Kilas</button>
+  <button class="logo" id="home" aria-label="Beranda Hotflix"><i></i>Hotflix</button>
   <form class="search" id="searchForm" role="search">
     <input id="q" type="search" placeholder="Cari video" aria-label="Cari video">
     <button type="submit" aria-label="Cari">Cari</button>
@@ -209,7 +209,7 @@ const SUPABASE_KEY = "sb_publishable_spnsryfuFQEebn-4J2TY6A_rsTvV8Kl";
 // ====================================================
 const G = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/";
 const CATS = ["Animasi","Alam","Film pendek","Aksi","Lainnya"];
-const PAL = [["#2b59ff","#7a9bff"],["#ff7a45","#ffb400"],["#1f9d8a","#7be0c3"],["#8a3ffc","#d4a5ff"],["#e5446d","#ff9aa8"]];
+const PAL = [["#b3122a","#ff6b6b"],["#ff7a45","#ffb400"],["#7a1230","#e5446d"],["#d62839","#ff9aa8"],["#c2410c","#fdba74"]];
 
 const DEMO = [
   {id:1,title:"Big Buck Bunny",cat:"Animasi",src:G+"BigBuckBunny.mp4",views:18420,likes:932,age:2,desc:"Kisah seekor kelinci besar yang sabar sampai tiga hewan pengganggu mulai usil. Animasi terbuka karya Blender Foundation.",comments:[{n:"Rina",t:"Klasik yang selalu enak ditonton."}]},
