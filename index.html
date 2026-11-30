@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>hotflix — Situs Berbagi Video</title>
+<title>Kilas — Situs Berbagi Video</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -69,6 +69,8 @@ h1{font-family:var(--head);font-size:1.9rem;letter-spacing:-.03em;line-height:1.
 #watch{display:none;grid-template-columns:minmax(0,1fr) 340px;gap:24px;padding:20px;max-width:1500px;margin:auto}
 #watch.on{display:grid}
 .player video{width:100%;border-radius:var(--radius);background:#000;aspect-ratio:16/9;display:block}
+.player iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:var(--radius);background:#000;display:block}
+[hidden]{display:none!important}
 .player h2{font-family:var(--head);font-size:1.5rem;margin:14px 0 6px;letter-spacing:-.02em;line-height:1.2}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .box{background:var(--surface);border-radius:var(--radius);padding:14px 16px;margin-top:12px}
@@ -86,7 +88,7 @@ dialog{border:0;border-radius:18px;padding:24px;background:var(--surface);color:
 dialog::backdrop{background:rgba(10,16,32,.55)}
 dialog h2{font-family:var(--head);margin-bottom:14px}
 label{display:block;font-size:.88rem;font-weight:600;margin:12px 0 4px}
-dialog input[type=text],dialog select,dialog textarea{width:100%;border:1px solid var(--line);background:var(--bg);padding:9px 12px;border-radius:10px}
+dialog input,dialog select,dialog textarea{width:100%;border:1px solid var(--line);background:var(--bg);padding:9px 12px;border-radius:10px}
 .row{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
 
 @media (max-width:900px){
@@ -97,6 +99,10 @@ dialog input[type=text],dialog select,dialog textarea{width:100%;border:1px soli
 @media (prefers-reduced-motion:no-preference){
   .thumb{transition:box-shadow .15s}
 }
+.foot{text-align:center;padding:28px 20px 36px;color:var(--muted);font-size:.85rem}
+.foot a{color:inherit}
+.err{color:var(--danger);font-size:.88rem;margin-top:10px;min-height:1.2em}
+.hint{color:var(--muted);font-size:.8rem;margin-top:4px}
 </style>
 </head>
 <body>
@@ -107,7 +113,8 @@ dialog input[type=text],dialog select,dialog textarea{width:100%;border:1px soli
     <input id="q" type="search" placeholder="Cari video" aria-label="Cari video">
     <button type="submit" aria-label="Cari">Cari</button>
   </form>
-  <button class="btn" id="uploadBtn">Unggah video</button>
+  <button class="btn" id="uploadBtn" hidden>Tambah video</button>
+  <button class="btn ghost" id="logoutBtn" hidden>Keluar</button>
 </header>
 
 <main>
@@ -129,12 +136,14 @@ dialog input[type=text],dialog select,dialog textarea{width:100%;border:1px soli
   <div id="watch">
     <article class="player">
       <video id="pv" controls playsinline></video>
+      <iframe id="pf" hidden allowfullscreen allow="autoplay; fullscreen; picture-in-picture" referrerpolicy="origin" title="Pemutar video"></iframe>
       <h2 id="pt"></h2>
       <div class="meta" id="pm"></div>
       <div class="actions">
         <button class="btn" id="likeBtn">Suka</button>
         <button class="btn ghost" id="shareBtn">Salin tautan</button>
         <button class="btn ghost" id="backBtn">Kembali</button>
+        <button class="btn ghost" id="delBtn" hidden style="color:var(--danger)">Hapus video</button>
       </div>
       <div class="box" id="pd"></div>
       <div class="box">
@@ -153,30 +162,56 @@ dialog input[type=text],dialog select,dialog textarea{width:100%;border:1px soli
   </div>
 </main>
 
-<dialog id="dlg">
-  <form id="upForm" method="dialog">
-    <h2>Unggah video</h2>
-    <label for="uFile">File video</label>
-    <input id="uFile" type="file" accept="video/*" required>
-    <label for="uTitle">Judul</label>
-    <input id="uTitle" type="text" required maxlength="100">
-    <label for="uCat">Kategori</label>
-    <select id="uCat"></select>
-    <label for="uDesc">Deskripsi</label>
-    <textarea id="uDesc" rows="3"></textarea>
+<footer class="foot"><a href="#admin" id="adminLink" hidden>Admin</a></footer>
+
+<dialog id="loginDlg">
+  <form id="loginForm">
+    <h2>Masuk admin</h2>
+    <label for="lEmail">Email</label>
+    <input id="lEmail" type="email" required autocomplete="username">
+    <label for="lPass">Kata sandi</label>
+    <input id="lPass" type="password" required autocomplete="current-password">
+    <div class="err" id="lErr" role="alert"></div>
     <div class="row">
-      <button type="button" class="btn ghost" id="uCancel">Batal</button>
-      <button type="submit" class="btn">Unggah</button>
+      <button type="button" class="btn ghost" id="lCancel">Batal</button>
+      <button type="submit" class="btn">Masuk</button>
     </div>
   </form>
 </dialog>
 
+<dialog id="dlg">
+  <form id="upForm">
+    <h2>Tambah video</h2>
+    <label for="uTitle">Judul</label>
+    <input id="uTitle" type="text" required maxlength="100">
+    <label for="uCat">Kategori</label>
+    <select id="uCat"></select>
+    <label for="uLink">Kode embed atau link video</label>
+    <textarea id="uLink" rows="3" required placeholder='<iframe src="https://vidara.to/e/..."></iframe>'></textarea>
+    <div class="hint">Tempel seluruh kode embed dari Vidara, atau link langsung berakhiran .mp4</div>
+    <label for="uPoster">Link gambar sampul (opsional)</label>
+    <input id="uPoster" type="url" placeholder="https://...">
+    <label for="uDesc">Deskripsi</label>
+    <textarea id="uDesc" rows="3"></textarea>
+    <div class="err" id="uErr" role="alert"></div>
+    <div class="row">
+      <button type="button" class="btn ghost" id="uCancel">Batal</button>
+      <button type="submit" class="btn" id="uSave">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+// ===== PENGATURAN SUPABASE (isi dua baris ini) =====
+const SUPABASE_URL = "https://pxahtjerkhlbqankebtf.supabase.co";
+const SUPABASE_KEY = "sb_publishable_spnsryfuFQEebn-4J2TY6A_rsTvV8Kl";
+// ====================================================
 const G = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/";
 const CATS = ["Animasi","Alam","Film pendek","Aksi","Lainnya"];
 const PAL = [["#2b59ff","#7a9bff"],["#ff7a45","#ffb400"],["#1f9d8a","#7be0c3"],["#8a3ffc","#d4a5ff"],["#e5446d","#ff9aa8"]];
 
-let videos = [
+const DEMO = [
   {id:1,title:"Big Buck Bunny",cat:"Animasi",src:G+"BigBuckBunny.mp4",views:18420,likes:932,age:2,desc:"Kisah seekor kelinci besar yang sabar sampai tiga hewan pengganggu mulai usil. Animasi terbuka karya Blender Foundation.",comments:[{n:"Rina",t:"Klasik yang selalu enak ditonton."}]},
   {id:2,title:"Sintel",cat:"Film pendek",src:G+"Sintel.mp4",views:25110,likes:1480,age:5,desc:"Seorang gadis mencari naga kecil yang pernah ia rawat. Film pendek animasi dari Blender Foundation.",comments:[]},
   {id:3,title:"Elephants Dream",cat:"Animasi",src:G+"ElephantsDream.mp4",views:9230,likes:410,age:9,desc:"Dua karakter menjelajahi mesin raksasa yang aneh. Film open movie pertama dari Blender.",comments:[]},
@@ -187,9 +222,11 @@ let videos = [
   {id:8,title:"For Bigger Fun",cat:"Lainnya",src:G+"ForBiggerFun.mp4",views:4010,likes:140,age:25,desc:"Cuplikan pendek ceria untuk layar besar.",comments:[]}
 ];
 const POSTERS={1:"BigBuckBunny",2:"Sintel",3:"ElephantsDream",4:"TearsOfSteel",6:"ForBiggerBlazes",7:"ForBiggerEscapes",8:"ForBiggerFun"};
-videos.forEach(v=>{if(POSTERS[v.id])v.poster=G+"images/"+POSTERS[v.id]+".jpg"});
+DEMO.forEach(v=>{if(POSTERS[v.id])v.poster=G+"images/"+POSTERS[v.id]+".jpg"});
+const cloud=(SUPABASE_URL&&SUPABASE_KEY&&window.supabase)?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+let videos=cloud?[]:DEMO;
 let state={cat:"Semua",sort:"new",q:"",current:null};
-let nextId=100, durations={}, liked=new Set();
+let durations={}, liked=new Set(), admin=false;
 
 const $=s=>document.querySelector(s);
 const fmt=n=>n>=1000?(n/1000).toFixed(n>=10000?0:1).replace(".",",")+" rb":String(n);
@@ -204,14 +241,14 @@ function renderRail(){
 }
 function filtered(){
   let l=videos.filter(v=>(state.cat==="Semua"||v.cat===state.cat)&&(!state.q||(v.title+" "+v.desc).toLowerCase().includes(state.q.toLowerCase())));
-  return l.sort((a,b)=>state.sort==="top"?b.views-a.views:a.age-b.age);
+  return l.sort((a,b)=>state.sort==="top"?b.views-a.views:((b.ts||0)-(a.ts||0))||a.age-b.age);
 }
 function cardHTML(v){
   const [c1,c2]=col(v);
   return `<button class="card" data-id="${v.id}" aria-label="Putar ${esc(v.title)}">
     <div class="thumb" style="--c1:${c1};--c2:${c2}">
       ${v.poster?`<img src="${v.poster}" alt="" loading="lazy" onerror="this.remove()">`:""}
-      <video muted preload="metadata" playsinline src="${v.src}#t=3"></video>
+      ${v.src?`<video muted preload="metadata" playsinline src="${v.src}#t=3"></video>`:""}
       <span class="dur" ${durations[v.id]?"":"hidden"}>${durations[v.id]?dur(durations[v.id]):""}</span>
     </div>
     <div><h3>${esc(v.title)}</h3><div class="meta">${fmt(v.views)} tayangan · ${ago(v.age)} · ${v.cat}</div></div>
@@ -224,7 +261,7 @@ function renderGrid(keepPage){
   const l=filtered(), size=pageSize(), pages=Math.max(1,Math.ceil(l.length/size));
   page=Math.min(page,pages);
   $("#heading").textContent=state.q?`Hasil untuk “${state.q}”`:(state.cat==="Semua"?"Semua video":state.cat);
-  $("#grid").innerHTML=l.length?l.slice((page-1)*size,page*size).map(cardHTML).join(""):`<div class="empty">Tidak ada video yang cocok. Coba kata kunci lain atau unggah video baru.</div>`;
+  $("#grid").innerHTML=l.length?l.slice((page-1)*size,page*size).map(cardHTML).join(""):`<div class="empty">${videos.length?"Tidak ada video yang cocok. Coba kata kunci lain.":"Belum ada video."}</div>`;
   bindThumbs($("#grid"));
   let p="";
   if(l.length){
@@ -242,6 +279,7 @@ let rz;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>
 function bindThumbs(root){
   root.querySelectorAll(".card").forEach(card=>{
     const v=card.querySelector("video"), id=+card.dataset.id, d=card.querySelector(".dur");
+    if(!v){card.addEventListener("click",()=>openVideo(id));return}
     v.addEventListener("loadedmetadata",()=>{durations[id]=v.duration;d.textContent=dur(v.duration);d.hidden=false});
     card.addEventListener("mouseenter",()=>{v.currentTime=0;v.play().catch(()=>{})});
     card.addEventListener("mouseleave",()=>{v.pause();v.currentTime=3});
@@ -250,9 +288,12 @@ function bindThumbs(root){
 }
 function openVideo(id){
   const v=videos.find(x=>x.id===id); if(!v)return;
-  state.current=v; v.views++;
+  state.current=v; v.views++; $("#delBtn").hidden=!admin;
+  if(cloud)Promise.resolve(cloud.rpc("tambah_views",{vid:id})).catch(()=>{});
   $("#browse").style.display="none"; $("#watch").classList.add("on");
-  const pv=$("#pv"); pv.src=v.src; pv.play().catch(()=>{});
+  const pv=$("#pv"), pf=$("#pf");
+  if(v.embed){pv.pause();pv.removeAttribute("src");pv.hidden=true;pf.hidden=false;pf.src=v.embed}
+  else{pf.hidden=true;pf.src="about:blank";pv.hidden=false;pv.src=v.src;pv.play().catch(()=>{})}
   $("#pt").textContent=v.title;
   $("#pm").textContent=`${fmt(v.views)} tayangan · ${ago(v.age)} · ${v.cat}`;
   $("#pd").textContent=v.desc||"Tidak ada deskripsi.";
@@ -263,7 +304,7 @@ function openVideo(id){
   window.scrollTo({top:0});
 }
 function closeVideo(){
-  $("#pv").pause(); $("#pv").removeAttribute("src"); $("#pv").load();
+  $("#pv").pause(); $("#pv").removeAttribute("src"); $("#pv").load(); $("#pf").src="about:blank";
   $("#watch").classList.remove("on"); $("#browse").style.display=""; renderGrid(true);
 }
 function updateLike(){
@@ -284,45 +325,83 @@ document.querySelectorAll(".sort .chip").forEach(b=>b.addEventListener("click",(
 $("#searchForm").addEventListener("submit",e=>{e.preventDefault();state.q=$("#q").value.trim();state.cat="Semua";renderRail();if($("#watch").classList.contains("on"))closeVideo();else renderGrid()});
 $("#home").addEventListener("click",()=>{state.q="";state.cat="Semua";$("#q").value="";renderRail();if($("#watch").classList.contains("on"))closeVideo();else renderGrid()});
 $("#backBtn").addEventListener("click",closeVideo);
-$("#likeBtn").addEventListener("click",()=>{const v=state.current;if(liked.has(v.id)){liked.delete(v.id);v.likes--}else{liked.add(v.id);v.likes++}updateLike()});
+$("#likeBtn").addEventListener("click",()=>{
+  const v=state.current;let d;
+  if(liked.has(v.id)){liked.delete(v.id);v.likes=Math.max(0,v.likes-1);d=-1}else{liked.add(v.id);v.likes++;d=1}
+  updateLike();
+  if(cloud)Promise.resolve(cloud.rpc("ubah_like",{vid:v.id,delta:d})).catch(()=>{});
+});
 $("#shareBtn").addEventListener("click",async()=>{
   try{await navigator.clipboard.writeText(location.href.split("#")[0]+"#video-"+state.current.id);$("#shareBtn").textContent="Tautan disalin"}catch{$("#shareBtn").textContent="Gagal menyalin"}
   setTimeout(()=>$("#shareBtn").textContent="Salin tautan",1800)});
 $("#cForm").addEventListener("submit",e=>{e.preventDefault();const t=$("#cText").value.trim();if(!t)return;state.current.comments.unshift({n:"Anda",t});$("#cText").value="";renderComments()});
 
-/* upload */
-function makePoster(url){
-  return new Promise(res=>{
-    const v=document.createElement("video");
-    v.muted=true;v.playsInline=true;v.preload="auto";v.src=url;
-    v.addEventListener("loadeddata",()=>{v.currentTime=Math.min(1,(v.duration||2)/2)});
-    v.addEventListener("seeked",()=>{
-      try{
-        const c=document.createElement("canvas");
-        c.width=480;c.height=Math.round(480*(v.videoHeight/v.videoWidth))||270;
-        c.getContext("2d").drawImage(v,0,0,c.width,c.height);
-        res(c.toDataURL("image/jpeg",.8));
-      }catch{res(null)}
-    },{once:true});
-    v.addEventListener("error",()=>res(null));
-    setTimeout(()=>res(null),8000);
-  });
+/* data online & admin */
+const fromRow=r=>({id:r.id,title:r.title,cat:r.category,src:r.video_url||null,embed:r.embed_url||null,poster:r.poster_url||null,views:r.views||0,likes:r.likes||0,ts:+new Date(r.created_at),age:Math.max(0,Math.floor((Date.now()-new Date(r.created_at))/864e5)),desc:r.description||"",comments:[]});
+function openFromHash(){const m=location.hash.match(/^#video-(\d+)$/);if(m&&videos.some(v=>v.id===+m[1]))openVideo(+m[1])}
+async function loadVideos(){
+  $("#grid").innerHTML='<div class="empty">Memuat video…</div>';
+  const {data,error}=await cloud.from("videos").select("*").order("created_at",{ascending:false});
+  if(error){console.error(error);$("#grid").innerHTML='<div class="empty">Gagal memuat video. Coba muat ulang halaman.</div>';return}
+  videos=data.map(fromRow);renderGrid();openFromHash();
+}
+function updateAdminUI(){
+  $("#uploadBtn").hidden=!admin;$("#logoutBtn").hidden=!admin;$("#delBtn").hidden=!admin;$("#adminLink").hidden=!cloud||admin;
+}
+function parseLink(s){
+  s=s.trim();
+  const m=s.match(/src\s*=\s*["']([^"']+)["']/i);
+  const url=m?m[1]:s;
+  if(!/^https:\/\/\S+$/i.test(url))return null;
+  return /\.(mp4|webm)(\?|$)/i.test(url)?{video_url:url}:{embed_url:url};
 }
 $("#uCat").innerHTML=CATS.map(c=>`<option>${c}</option>`).join("");
+$("#adminLink").addEventListener("click",e=>{e.preventDefault();$("#loginDlg").showModal()});
+$("#lCancel").addEventListener("click",()=>$("#loginDlg").close());
+$("#loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const {error}=await cloud.auth.signInWithPassword({email:$("#lEmail").value.trim(),password:$("#lPass").value});
+  if(error){$("#lErr").textContent="Email atau kata sandi salah.";return}
+  $("#lErr").textContent="";$("#loginForm").reset();$("#loginDlg").close();
+});
+$("#logoutBtn").addEventListener("click",()=>cloud.auth.signOut());
 $("#uploadBtn").addEventListener("click",()=>$("#dlg").showModal());
 $("#uCancel").addEventListener("click",()=>$("#dlg").close());
-$("#uFile").addEventListener("change",e=>{const f=e.target.files[0];if(f&&!$("#uTitle").value)$("#uTitle").value=f.name.replace(/\.[^.]+$/,"")});
-$("#upForm").addEventListener("submit",()=>{
-  const f=$("#uFile").files[0]; if(!f)return;
-  const entry={id:nextId++,title:$("#uTitle").value.trim()||f.name,cat:$("#uCat").value,src:URL.createObjectURL(f),views:0,likes:0,age:0,desc:$("#uDesc").value.trim(),comments:[]};
-  videos.unshift(entry);
-  makePoster(entry.src).then(p=>{if(p){entry.poster=p;if(!$("#watch").classList.contains("on"))renderGrid(true)}});
-  $("#upForm").reset(); state.cat="Semua"; state.q=""; state.sort="new";
+$("#upForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const err=$("#uErr"), btn=$("#uSave");
+  const link=parseLink($("#uLink").value);
+  if(!link){err.textContent="Link tidak valid. Tempel kode embed lengkap atau link yang diawali https://";return}
+  err.textContent="";btn.disabled=true;btn.textContent="Menyimpan…";
+  const row={title:$("#uTitle").value.trim(),category:$("#uCat").value,description:$("#uDesc").value.trim(),poster_url:$("#uPoster").value.trim()||null,...link};
+  const {data,error}=await cloud.from("videos").insert(row).select().single();
+  btn.disabled=false;btn.textContent="Simpan";
+  if(error){err.textContent="Gagal menyimpan: "+error.message;return}
+  videos.unshift(fromRow(data));
+  $("#upForm").reset();$("#dlg").close();
+  state.cat="Semua";state.q="";state.sort="new";$("#q").value="";
   document.querySelectorAll(".sort .chip").forEach(x=>x.setAttribute("aria-pressed",x.dataset.sort==="new"));
-  renderRail(); if($("#watch").classList.contains("on"))closeVideo(); else renderGrid();
+  renderRail();
+  if($("#watch").classList.contains("on"))closeVideo();else renderGrid();
+});
+$("#delBtn").addEventListener("click",async()=>{
+  const v=state.current;
+  if(!v||!confirm("Hapus video ini? Tindakan ini tidak bisa dibatalkan."))return;
+  const {error}=await cloud.from("videos").delete().eq("id",v.id);
+  if(error){alert("Gagal menghapus: "+error.message);return}
+  videos=videos.filter(x=>x.id!==v.id);
+  closeVideo();
 });
 
-renderRail(); renderGrid();
+renderRail();
+if(cloud){
+  cloud.auth.onAuthStateChange((_e,session)=>{admin=!!session;updateAdminUI()});
+  loadVideos();
+  if(location.hash==="#admin")$("#loginDlg").showModal();
+}else{
+  renderGrid();openFromHash();
+}
+updateAdminUI();
 </script>
 </body>
 </html>
